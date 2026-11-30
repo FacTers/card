@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FacTerss</title>
+<title>FacTers</title>
 <link rel="icon" href="avatar.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -95,6 +95,45 @@
     .card { animation: none; }
     .links a { transition: none; }
   }
+
+  /* Скрытая панель файлов */
+  dialog {
+    width: min(92vw, 440px);
+    max-height: 86vh;
+    overflow: auto;
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--orange);
+    border-radius: 18px;
+    padding: 22px 20px;
+    box-shadow: 0 0 50px rgba(255,138,61,.25);
+  }
+  dialog::backdrop { background: rgba(10,8,6,.75); }
+  dialog h2 { font-family: "Silkscreen", monospace; color: var(--orange); font-size: 1.2rem; margin-bottom: 14px; }
+  dialog label { display: block; color: var(--muted); font-size: .85rem; margin: 14px 0 6px; }
+  dialog input[type=password], dialog input[type=file] {
+    width: 100%; padding: 10px 12px; color: var(--text);
+    background: var(--bg); border: 1px solid var(--line); border-radius: 10px; font: inherit;
+  }
+  .row { display: flex; gap: 8px; margin-top: 12px; }
+  button {
+    font: inherit; font-weight: 500; cursor: pointer;
+    padding: 10px 14px; border-radius: 10px;
+    border: 1px solid var(--orange); background: var(--orange); color: #1a120a;
+  }
+  button.ghost { background: transparent; color: var(--text); border-color: var(--line); }
+  button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  #status { margin-top: 12px; font-size: .88rem; color: var(--muted); min-height: 1.2em; word-break: break-word; }
+  #status.err { color: #ff6b5e; }
+  #files { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 8px; }
+  #files li {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: .9rem;
+  }
+  #files a { color: var(--orange); text-decoration: none; overflow-wrap: anywhere; flex: 1; }
+  #files small { color: var(--muted); white-space: nowrap; }
+  #files button { padding: 4px 9px; font-size: .8rem; }
+  .hint { color: var(--muted); font-size: .8rem; line-height: 1.45; margin-top: 14px; }
 </style>
 </head>
 <body>
@@ -110,7 +149,7 @@
       </a>
       <a href="https://discord.com/users/793815568050159646" target="_blank" rel="noopener">
         <img src="https://cdn.simpleicons.org/discord/ff8a3d" alt="">
-        <span>Discord</span><span>FacTers</span>
+        <span>Discord</span><span>профиль</span>
       </a>
       <a href="https://www.tiktok.com/@factersss" target="_blank" rel="noopener">
         <img src="https://cdn.simpleicons.org/tiktok/ff8a3d" alt="">
@@ -118,9 +157,151 @@
       </a>
       <a href="https://steamcommunity.com/profiles/76561199220181195/" target="_blank" rel="noopener">
         <img src="https://cdn.simpleicons.org/steam/ff8a3d" alt="">
-        <span>Steam</span><span>FacTers</span>
+        <span>Steam</span><span>профиль</span>
       </a>
     </nav>
   </main>
+
+  <dialog id="panel">
+    <h2>Файлы</h2>
+    <ul id="files"><li><small>Загрузка списка…</small></li></ul>
+
+    <label for="token">Токен GitHub (нужен только для загрузки и удаления)</label>
+    <input id="token" type="password" placeholder="github_pat_..." autocomplete="off">
+    <label for="pick">Выбрать файлы</label>
+    <input id="pick" type="file" multiple>
+    <div class="row">
+      <button id="send">Загрузить</button>
+      <button id="close" class="ghost">Закрыть</button>
+    </div>
+    <p id="status"></p>
+    <p class="hint">Скачивать можно без токена. Токен вводи только на своём телефоне, не на чужом компьютере. Все файлы публичные: любой, у кого есть ссылка, их откроет.</p>
+  </dialog>
+
+  <script>
+    const OWNER = "facters", REPO = "card", DIR = "files";
+    const API = "https://api.github.com/repos/" + OWNER + "/" + REPO + "/contents/" + DIR;
+    const $ = (id) => document.getElementById(id);
+    const panel = $("panel"), statusEl = $("status");
+
+    const store = {
+      get() { try { return localStorage.getItem("gh_token") || ""; } catch (e) { return ""; } },
+      set(v) { try { localStorage.setItem("gh_token", v); } catch (e) {} }
+    };
+
+    // Секретный вход: 5 нажатий на аватарку за 3 секунды
+    let taps = 0, timer;
+    document.querySelector(".avatar").addEventListener("click", () => {
+      taps++;
+      clearTimeout(timer);
+      timer = setTimeout(() => { taps = 0; }, 3000);
+      if (taps >= 5) { taps = 0; openPanel(); }
+    });
+
+    function setStatus(msg, isErr) {
+      statusEl.textContent = msg;
+      statusEl.className = isErr ? "err" : "";
+    }
+    function headers() {
+      const h = { "Accept": "application/vnd.github+json" };
+      const t = $("token").value.trim();
+      if (t) h["Authorization"] = "Bearer " + t;
+      return h;
+    }
+    function fmtSize(n) {
+      return n > 1048576 ? (n / 1048576).toFixed(1) + " МБ" : Math.max(1, Math.round(n / 1024)) + " КБ";
+    }
+    function openPanel() {
+      $("token").value = store.get();
+      setStatus("");
+      panel.showModal();
+      loadList();
+    }
+    $("close").addEventListener("click", () => panel.close());
+
+    async function loadList() {
+      const ul = $("files");
+      try {
+        const r = await fetch(API, { headers: headers() });
+        if (r.status === 404) { ul.innerHTML = "<li><small>Пока пусто</small></li>"; return; }
+        if (!r.ok) throw new Error("GitHub ответил " + r.status);
+        const items = (await r.json()).filter((f) => f.type === "file" && f.name !== ".gitkeep");
+        ul.innerHTML = "";
+        if (!items.length) { ul.innerHTML = "<li><small>Пока пусто</small></li>"; return; }
+        items.forEach((f) => {
+          const li = document.createElement("li");
+          const a = document.createElement("a");
+          a.href = f.download_url; a.textContent = f.name; a.target = "_blank"; a.rel = "noopener";
+          const sz = document.createElement("small"); sz.textContent = fmtSize(f.size);
+          const del = document.createElement("button");
+          del.className = "ghost"; del.textContent = "Удалить";
+          del.addEventListener("click", () => removeFile(f));
+          li.append(a, sz, del);
+          ul.append(li);
+        });
+      } catch (e) {
+        ul.innerHTML = "";
+        setStatus("Не удалось загрузить список: " + e.message, true);
+      }
+    }
+
+    function toBase64(file) {
+      return new Promise((res, rej) => {
+        const fr = new FileReader();
+        fr.onload = () => res(String(fr.result).split(",")[1]);
+        fr.onerror = () => rej(new Error("Не удалось прочитать файл"));
+        fr.readAsDataURL(file);
+      });
+    }
+    function safeName(n) { return n.replace(/[^\w.\-а-яА-ЯёЁ ]/g, "_"); }
+
+    $("send").addEventListener("click", async () => {
+      const token = $("token").value.trim();
+      const files = $("pick").files;
+      if (!token) return setStatus("Вставь токен GitHub.", true);
+      if (!files.length) return setStatus("Выбери файл.", true);
+      store.set(token);
+      for (const file of files) {
+        try {
+          if (file.size > 25 * 1048576) throw new Error("файл больше 25 МБ");
+          setStatus("Загружаю " + file.name + "…");
+          const name = safeName(file.name);
+          const url = API + "/" + encodeURIComponent(name);
+          let sha;
+          const ex = await fetch(url, { headers: headers() });
+          if (ex.ok) sha = (await ex.json()).sha;
+          const body = { message: "upload " + name, content: await toBase64(file) };
+          if (sha) body.sha = sha;
+          const r = await fetch(url, {
+            method: "PUT",
+            headers: Object.assign({ "Content-Type": "application/json" }, headers()),
+            body: JSON.stringify(body)
+          });
+          if (!r.ok) {
+            const j = await r.json().catch(() => ({}));
+            throw new Error(r.status === 401 || r.status === 403 ? "токен не подходит или нет прав" : (j.message || r.status));
+          }
+          setStatus("Загружено: " + name);
+        } catch (e) {
+          return setStatus("Ошибка (" + file.name + "): " + e.message, true);
+        }
+      }
+      $("pick").value = "";
+      loadList();
+    });
+
+    async function removeFile(f) {
+      const token = $("token").value.trim();
+      if (!token) return setStatus("Для удаления нужен токен.", true);
+      if (!confirm("Удалить " + f.name + "?")) return;
+      const r = await fetch(API + "/" + encodeURIComponent(f.name), {
+        method: "DELETE",
+        headers: Object.assign({ "Content-Type": "application/json" }, headers()),
+        body: JSON.stringify({ message: "delete " + f.name, sha: f.sha })
+      });
+      setStatus(r.ok ? "Удалено: " + f.name : "Не удалось удалить (" + r.status + ")", !r.ok);
+      loadList();
+    }
+  </script>
 </body>
 </html>
