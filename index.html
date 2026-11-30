@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FacTers</title>
+<link rel="icon" href="avatar.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@700&family=Rubik:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #15110e;
+    --card: #1e1914;
+    --line: #34291f;
+    --text: #f3ece4;
+    --muted: #a39484;
+    --orange: #ff8a3d;
+    --orange-deep: #e5671a;
+
+    /* Фоновая гифка: вставь сюда имя файла, например url("bg.gif") */
+    --bg-gif: none;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Rubik", system-ui, sans-serif;
+    color: var(--text);
+    background: var(--bg) var(--bg-gif) center / cover no-repeat fixed;
+    display: grid;
+    place-items: center;
+    padding: 24px 16px;
+  }
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    background: radial-gradient(ellipse at 50% 20%, rgba(21,17,14,.55), rgba(21,17,14,.92));
+    z-index: -1;
+  }
+  .card {
+    width: 100%;
+    max-width: 380px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 32px 24px 24px;
+    text-align: center;
+    box-shadow: 0 0 0 1px rgba(255,138,61,.06), 0 24px 60px rgba(0,0,0,.5);
+    animation: rise .6s ease-out both;
+  }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+  .avatar {
+    width: 132px; height: 132px;
+    margin: 0 auto 20px;
+    border-radius: 24px;
+    border: 3px solid var(--orange);
+    box-shadow: 0 0 40px rgba(255,138,61,.35);
+    object-fit: cover;
+    display: block;
+    image-rendering: pixelated;
+    background: #fff;
+  }
+  h1 {
+    font-family: "Silkscreen", monospace;
+    font-size: 2.1rem;
+    letter-spacing: .02em;
+    color: var(--orange);
+    text-shadow: 3px 3px 0 rgba(229,103,26,.25);
+  }
+  .bio { margin-top: 8px; color: var(--muted); font-size: .95rem; line-height: 1.5; }
+  .links { margin-top: 28px; display: grid; gap: 10px; }
+  .links a {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    color: var(--text);
+    text-decoration: none;
+    font-weight: 500;
+    background: rgba(255,255,255,.02);
+    transition: background .15s, border-color .15s, transform .15s;
+  }
+  .links a:hover, .links a:focus-visible {
+    background: var(--orange);
+    border-color: var(--orange);
+    color: #1a120a;
+    transform: translateY(-2px);
+    outline: none;
+  }
+  .links img { width: 22px; height: 22px; flex: none; transition: filter .15s; }
+  .links a:hover img, .links a:focus-visible img { filter: brightness(0); }
+  .links span:last-child { margin-left: auto; color: var(--muted); font-size: .8rem; font-weight: 400; }
+  .links a:hover span:last-child, .links a:focus-visible span:last-child { color: #3b2410; }
+  @media (prefers-reduced-motion: reduce) {
+    .card { animation: none; }
+    .links a { transition: none; }
+  }
+</style>
+</head>
+<body>
+  <main class="card">
+    <img class="avatar" src="avatar.jpeg" alt="Аватар FacTers">
+    <h1>FacTers</h1>
+    <p class="bio">Пиши, где тебе удобнее.</p>
+
+    <nav class="links">
+      <a href="https://t.me/FacTers" target="_blank" rel="noopener">
+        <img src="https://cdn.simpleicons.org/telegram/ff8a3d" alt="">
+        <span>Telegram</span><span>@FacTers</span>
+      </a>
+      <a href="https://discord.com/users/793815568050159646" target="_blank" rel="noopener">
+        <img src="https://cdn.simpleicons.org/discord/ff8a3d" alt="">
+        <span>Discord</span><span>профиль</span>
+      </a>
+      <a href="https://www.tiktok.com/@factersss" target="_blank" rel="noopener">
+        <img src="https://cdn.simpleicons.org/tiktok/ff8a3d" alt="">
+        <span>TikTok</span><span>@factersss</span>
+      </a>
+      <a href="https://steamcommunity.com/profiles/76561199220181195/" target="_blank" rel="noopener">
+        <img src="https://cdn.simpleicons.org/steam/ff8a3d" alt="">
+        <span>Steam</span><span>профиль</span>
+      </a>
+    </nav>
+  </main>
+</body>
+</html>
