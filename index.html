@@ -242,7 +242,8 @@
     async function loadList() {
       const ul = $("files");
       try {
-        const r = await fetch(API, { headers: headers() });
+        let r = await fetch(API, { headers: headers() });
+        if (r.status === 401) r = await fetch(API, { headers: { "Accept": "application/vnd.github+json" } });
         if (r.status === 404) { ul.innerHTML = "<li><small>Пока пусто</small></li>"; return; }
         if (!r.ok) throw new Error("GitHub ответил " + r.status);
         const items = (await r.json()).filter((f) => f.type === "file" && f.name !== ".gitkeep");
@@ -299,7 +300,7 @@
           });
           if (!r.ok) {
             const j = await r.json().catch(() => ({}));
-            throw new Error(r.status === 401 || r.status === 403 ? "токен не подходит или нет прав" : (j.message || r.status));
+            throw new Error(r.status === 401 ? "токен неверный или скопирован не полностью (401)" : r.status === 403 || r.status === 404 ? "у токена нет прав Contents: Read and write на репозиторий card (" + r.status + ")" : (j.message || r.status));
           }
           setStatus("Загружено: " + name);
         } catch (e) {
