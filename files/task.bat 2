@@ -1,0 +1,17 @@
+@echo off
+chcp 65001>nul
+Rem Руденко Имя Отчество, группа 4СИС22, вариант 1
+
+md FS\DOCN
+md FS\MOUSEN
+md FS\PRACTICE\DOCSN
+
+Rem файл 1.txt (ФИО) в папке MOUSEN
+echo Руденко Имя Отчество > FS\MOUSEN\1.txt
+
+Rem файл 2.txt (возраст) в папке DOCSN
+echo 20 > FS\PRACTICE\DOCSN\2.txt
+
+Rem дерево папок вместе с файлами
+tree FS /f
+pause
