@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#090705">
-  <meta name="description" content="FacTers — личная карточка со всеми ссылками: Telegram, Discord, TikTok, Steam и проект Modpack Vault.">
+  <meta name="description" content="FacTers — личная карточка со всеми ссылками: Telegram, Discord, TikTok и Steam.">
   <title>FacTers — личная карточка</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/manrope-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
@@ -79,18 +79,6 @@
               </span>
             </a>
           </nav>
-
-          <a class="project-card" href="https://facters.github.io/Modpack-Vault/" target="_blank" rel="noopener" aria-label="Открыть проект Modpack Vault">
-            <span class="project-icon" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 20.5 7.8v8.4L12 21l-8.5-4.8V7.8L12 3Z"/><circle cx="12" cy="12" r="3.1"/><path d="M12 6.6v2.3M12 15.1v2.3M6.6 12h2.3M15.1 12h2.3"/></svg>
-            </span>
-            <span class="project-text">
-              <small>мой проект</small>
-              <b>Modpack Vault</b>
-              <em>Наш архив сборок Minecraft: оценки, статистика и тир-лист</em>
-            </span>
-            <svg class="project-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
-          </a>
         </section>
       </div>
 
@@ -136,7 +124,7 @@
     </button>
     <div class="dialog-kicker">Закрытый раздел</div>
     <h2 id="pwTitle">Пароль</h2>
-    <p class="dialog-sub">Введите пароль от файлов. Гостевой пароль откроет только предназначенный вам файл.</p>
+    <p class="dialog-sub" id="pwSub">Введите пароль от файлов. Гостевой пароль откроет только предназначенный вам файл.</p>
     <label class="field-label" for="pw">Пароль</label>
     <input id="pw" type="password" placeholder="Введите пароль" autocomplete="off">
     <div class="row">
@@ -157,38 +145,106 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
       </button>
     </div>
-    <p class="dialog-sub">Публичные файлы репозитория. Скачивать можно без токена, загрузка и удаление — с GitHub-токеном.</p>
+    <p class="dialog-sub">Постоянные файлы для всех, быстрая загрузка без токена и зашифрованные файлы для гостей — всё в одном месте.</p>
 
     <section class="panel-section">
-      <h3><span>01</span> Публичные файлы</h3>
-      <ul id="files"><li><small>Загрузка списка…</small></li></ul>
-    </section>
-
-    <section class="panel-section">
-      <h3><span>02</span> Загрузка</h3>
-      <label class="field-label" for="token">Токен GitHub <small>нужен только для загрузки и удаления</small></label>
-      <input id="token" type="password" placeholder="github_pat_..." autocomplete="off">
-      <label class="field-label" for="pick">Выбрать файлы <small>до 25 МБ на файл</small></label>
-      <input id="pick" type="file" multiple>
-      <div class="row">
-        <button type="button" class="btn-primary" id="send">Загрузить</button>
+      <div class="section-top">
+        <h3><span>01</span> Публичные файлы</h3>
+        <button type="button" class="link-btn" id="refreshFiles">Обновить</button>
       </div>
-      <p id="status" role="status"></p>
+      <p class="section-note">Файлы из папки <code>files</code> репозитория — их видят все посетители карточки.</p>
+      <div class="repo-links">
+        <a class="btn-soft" href="https://github.com/FacTers/card/upload/main/files" target="_blank" rel="noopener">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          Загрузить на GitHub <small>без токена</small>
+        </a>
+        <a class="btn-soft ghost-soft" href="https://github.com/FacTers/card/tree/main/files" target="_blank" rel="noopener">Открыть папку ↗</a>
+      </div>
+      <ul id="files" class="file-list"><li><small>Загрузка списка…</small></li></ul>
+
+      <details id="tokenBox" class="sub-details">
+        <summary>Удалить файл или загрузить через API <small>нужен токен GitHub</small></summary>
+        <label class="field-label" for="token">Токен GitHub <small>хранится только в этом браузере</small></label>
+        <input id="token" type="password" placeholder="github_pat_..." autocomplete="off">
+        <label class="field-label" for="pick">Выбрать файлы <small>до 25 МБ на файл</small></label>
+        <input id="pick" type="file" multiple>
+        <div class="row">
+          <button type="button" class="btn-primary" id="send">Загрузить в репозиторий</button>
+        </div>
+        <p id="status" class="status" role="status"></p>
+      </details>
     </section>
 
     <section class="panel-section">
-      <h3><span>03</span> Для гостя</h3>
-      <ul id="glist"><li><small>Пока пусто</small></li></ul>
-      <label class="field-label" for="gpick">Файл для гостя <small>шифруется на твоём устройстве</small></label>
-      <input id="gpick" type="file">
+      <div class="section-top">
+        <h3><span>02</span> Быстрая загрузка</h3>
+        <span class="free-badge">без токена</span>
+      </div>
+      <p class="section-note">Загрузит файл на внешний хостинг Litterbox и сразу даст прямую ссылку. Файл удалится сам через выбранное время.</p>
+      <div class="two-col">
+        <div>
+          <label class="field-label" for="quickPick">Файл <small>до 500 МБ</small></label>
+          <input id="quickPick" type="file">
+        </div>
+        <div>
+          <label class="field-label" for="quickTime">Срок хранения</label>
+          <select id="quickTime" class="text-input select-input">
+            <option value="1h">1 час</option>
+            <option value="12h">12 часов</option>
+            <option value="24h" selected>24 часа</option>
+            <option value="72h">72 часа</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <button type="button" class="btn-primary" id="quickSend">Загрузить без токена</button>
+      </div>
+      <p id="quickStatus" class="status" role="status"></p>
+      <div id="quickOut" class="out-stack"></div>
+      <div id="quickHistoryWrap" class="history-wrap" hidden>
+        <div class="history-head">
+          <span>Мои быстрые ссылки <small>только на этом устройстве</small></span>
+          <button type="button" class="link-btn" id="quickClear">Очистить</button>
+        </div>
+        <ul id="quickHistory" class="file-list"></ul>
+      </div>
+    </section>
+
+    <section class="panel-section">
+      <div class="section-top">
+        <h3><span>03</span> Файл для гостя</h3>
+        <span class="free-badge">без токена · шифрование</span>
+      </div>
+      <p class="section-note">Файл шифруется прямо в браузере перед загрузкой. Получатель откроет ссылку, введёт пароль и скачает файл. Хостинг видит только зашифрованные байты.</p>
+      <div class="two-col">
+        <div>
+          <label class="field-label" for="gpick">Файл <small>до 500 МБ</small></label>
+          <input id="gpick" type="file">
+        </div>
+        <div>
+          <label class="field-label" for="gtime">Срок хранения</label>
+          <select id="gtime" class="text-input select-input">
+            <option value="1h">1 час</option>
+            <option value="12h">12 часов</option>
+            <option value="24h" selected>24 часа</option>
+            <option value="72h">72 часа</option>
+          </select>
+        </div>
+      </div>
       <label class="field-label" for="gpw">Пароль гостя <small>пусто — создам сам</small></label>
       <input id="gpw" type="text" autocomplete="off" placeholder="Можно оставить пустым">
       <div class="row">
-        <button type="button" class="btn-primary" id="gsend">Отправить гостю</button>
+        <button type="button" class="btn-primary" id="gsend">Зашифровать и получить ссылку</button>
       </div>
+      <p id="guestStatus" class="status" role="status"></p>
+      <div id="guestOut" class="out-stack" hidden></div>
+      <details class="sub-details">
+        <summary>Старые гостевые файлы из репозитория</summary>
+        <ul id="glist" class="file-list"><li><small>Пока пусто</small></li></ul>
+      </details>
     </section>
 
-    <p class="hint warning"><strong>Важно:</strong> скачивать можно без токена. Токен вводи только на своём устройстве, не на чужом компьютере. Все файлы публичные: любой, у кого есть ссылка, их откроет.</p>
+    <p class="hint warning"><strong>Важно:</strong> файлы из разделов «Быстрая загрузка» и «Файл для гостя» хранятся на внешнем хостинге <code>litter.catbox.moe</code> и удаляются по истечении срока. Токен нужен только для удаления и API-загрузки в репозиторий — вводи его только на своём устройстве.</p>
   </dialog>
 
   <script src="app.js" defer></script>

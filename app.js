@@ -1,6 +1,11 @@
-/* FacTers — личная карточка: ссылки, QR, файлы и гостевые файлы. */
+/* FacTers — личная карточка: ссылки, QR, файлы и гостевые ссылки. */
 
 const $ = (id) => document.getElementById(id);
+const CARD_URL = 'https://facters.github.io/card/';
+const LITTERBOX_API = 'https://litterbox.catbox.moe/resources/internals/api.php';
+const UPLOAD_TIME_LABELS = { '1h': '1 час', '12h': '12 часов', '24h': '24 часа', '72h': '72 часа' };
+const MAX_CLOUD_FILE = 500 * 1048576;
+const QUICK_KEY = 'card_quick_links';
 
 /* ── Мелкие улучшения интерфейса ───────────────────────────── */
 
@@ -22,8 +27,7 @@ document.querySelectorAll('dialog').forEach((dialog) => {
   });
 });
 
-// Копирование ссылки из QR-диалога
-const CARD_URL = 'https://facters.github.io/card/';
+// Копирование и выделение текста
 async function copyText(text) {
   try {
     await navigator.clipboard.writeText(text);
@@ -41,6 +45,7 @@ async function copyText(text) {
     return ok;
   }
 }
+
 function selectNodeText(el) {
   try {
     const range = document.createRange();
@@ -50,15 +55,19 @@ function selectNodeText(el) {
     sel.addRange(range);
   } catch { /* ignore */ }
 }
+
+/* ── QR-код ────────────────────────────────────────────────── */
+
+$('qrBtn').addEventListener('click', () => $('qrDialog').showModal());
+$('qrClose').addEventListener('click', () => $('qrDialog').close());
+$('qrUrl').addEventListener('click', () => selectNodeText($('qrUrl')));
 $('qrCopy').addEventListener('click', async (e) => {
   const btn = e.currentTarget;
-  const original = 'Скопировать ссылку';
   const ok = await copyText(CARD_URL);
   if (!ok) selectNodeText($('qrUrl'));
   btn.textContent = ok ? 'Ссылка скопирована ✓' : 'Ссылка выделена — скопируйте';
-  setTimeout(() => { btn.textContent = original; }, ok ? 1800 : 2600);
+  setTimeout(() => { btn.textContent = 'Скопировать ссылку'; }, ok ? 1800 : 2600);
 });
-$('qrUrl').addEventListener('click', () => selectNodeText($('qrUrl')));
 
 /* ── Хранилище токена ──────────────────────────────────────── */
 
@@ -67,7 +76,7 @@ const store = {
   set(v) { try { localStorage.setItem('gh_token', v); } catch { /* ignore */ } },
 };
 
-/* ── GitHub API и панель файлов ────────────────────────────── */
+/* ── GitHub API: публичные файлы и необязательная загрузка ─── */
 
 const OWNER = 'facters';
 const REPO = 'card';
@@ -82,6 +91,16 @@ const statusEl = $('status');
 function setStatus(msg, isErr) {
   statusEl.textContent = msg;
   statusEl.className = isErr ? 'err' : '';
+}
+function setQuickStatus(msg, isErr) {
+  const el = $('quickStatus');
+  el.textContent = msg;
+  el.className = isErr ? 'err' : '';
+}
+function setGuestStatus(msg, isErr) {
+  const el = $('guestStatus');
+  el.textContent = msg;
+  el.className = isErr ? 'err' : '';
 }
 
 function headers() {
@@ -98,6 +117,7 @@ function fmtSize(n) {
 function openPanel() {
   $('token').value = store.get();
   setStatus('');
+  renderQuickHistory();
   panel.showModal();
   loadList();
   loadGuest();
@@ -137,6 +157,16 @@ async function loadList() {
     setStatus(`Не удалось загрузить список: ${e.message}`, true);
   }
 }
+
+$('refreshFiles').addEventListener('click', async (e) => {
+  const btn = e.currentTarget;
+  if (btn.disabled) return;
+  btn.disabled = true;
+  btn.textContent = 'Обновляю…';
+  await loadList();
+  btn.disabled = false;
+  btn.textContent = 'Обновить';
+});
 
 function toBase64(file) {
   return new Promise((res, rej) => {
@@ -194,7 +224,11 @@ $('send').addEventListener('click', async () => {
 
 async function removeFile(f) {
   const token = $('token').value.trim();
-  if (!token) return setStatus('Для удаления нужен токен.', true);
+  if (!token) {
+    $('tokenBox').open = true;
+    $('token').focus();
+    return setStatus('Для удаления нужен токен GitHub. Без него файл можно удалить вручную на GitHub.', true);
+  }
   if (!confirm(`Удалить ${f.name}?`)) return;
   const r = await fetch(`${API}/${encodeURIComponent(f.name)}`, {
     method: 'DELETE',
@@ -205,18 +239,277 @@ async function removeFile(f) {
   loadList();
 }
 
-/* ── QR и вход по паролю ───────────────────────────────────── */
+/* ── Litterbox: загрузка без токена (до 72 часов) ──────────── */
 
-const PW_HASH = 'ab7d31f429446f2a9ead9cbb6af8a971a005d69d457ba892d55d9c656e1f7e3e';
+function uploadToLitterbox(blob, filename, time, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', LITTERBOX_API);
+    xhr.upload.onprogress = (ev) => {
+      if (ev.lengthComputable && onProgress) onProgress(ev.loaded / ev.total);
+    };
+    xhr.onerror = () => reject(new Error('Не удалось связаться с хостингом. Проверь интернет или блокировщик.'));
+    xhr.onabort = () => reject(new Error('Загрузка отменена.'));
+    xhr.onload = () => {
+      const url = (xhr.responseText || '').trim();
+      if (xhr.status >= 200 && xhr.status < 400 && /^https:\/\/litter\.catbox\.moe\/[A-Za-z0-9._-]+$/.test(url)) resolve(url);
+      else reject(new Error(`Хостинг отклонил загрузку${xhr.status ? ` (${xhr.status})` : ''}. Возможно, этот тип файла запрещён.`));
+    };
+    const fd = new FormData();
+    fd.append('reqtype', 'fileupload');
+    fd.append('time', time);
+    fd.append('fileToUpload', blob, filename);
+    xhr.send(fd);
+  });
+}
 
-$('qrBtn').addEventListener('click', () => $('qrDialog').showModal());
-$('qrClose').addEventListener('click', () => $('qrDialog').close());
+function appendCopyRow(container, label, value, { secret = false, link = false } = {}) {
+  const row = document.createElement('div');
+  row.className = 'copy-row';
+  const lab = document.createElement('span');
+  lab.className = 'copy-label';
+  lab.textContent = label;
+  let val;
+  if (link) {
+    val = document.createElement('a');
+    val.href = value;
+    val.target = '_blank';
+    val.rel = 'noopener';
+    val.textContent = value;
+  } else {
+    val = document.createElement('span');
+    val.className = `copy-value${secret ? ' is-secret' : ''}`;
+    val.textContent = value;
+  }
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'ghost';
+  btn.textContent = 'Копировать';
+  btn.addEventListener('click', async () => {
+    const ok = await copyText(value);
+    btn.textContent = ok ? 'Скопировано ✓' : 'Выделено';
+    if (!ok) selectNodeText(val);
+    setTimeout(() => { btn.textContent = 'Копировать'; }, 1900);
+  });
+  row.append(lab, val, btn);
+  container.append(row);
+}
 
-$('filesBtn').addEventListener('click', () => {
+/* ── Быстрая загрузка без токена + история на устройстве ──── */
+
+function getQuickHistory() {
+  try {
+    const v = JSON.parse(localStorage.getItem(QUICK_KEY) || '[]');
+    return Array.isArray(v) ? v : [];
+  } catch { return []; }
+}
+
+function saveQuickHistory(list) {
+  try { localStorage.setItem(QUICK_KEY, JSON.stringify(list.slice(0, 10))); } catch { /* ignore */ }
+}
+
+function renderQuickHistory() {
+  const list = getQuickHistory();
+  const wrap = $('quickHistoryWrap');
+  const ul = $('quickHistory');
+  ul.innerHTML = '';
+  if (!list.length) { wrap.hidden = true; return; }
+  wrap.hidden = false;
+  for (const item of list) {
+    const li = document.createElement('li');
+    const a = document.createElement('a');
+    a.href = item.url;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = item.name || 'файл';
+    const sz = document.createElement('small');
+    sz.textContent = `${fmtSize(Number(item.size) || 0)} · ${UPLOAD_TIME_LABELS[item.time] || item.time || ''}`.trim();
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ghost';
+    btn.textContent = 'Копировать';
+    btn.addEventListener('click', async () => {
+      const ok = await copyText(item.url);
+      btn.textContent = ok ? 'Скопировано ✓' : 'Выделено';
+      if (!ok) selectNodeText(a);
+      setTimeout(() => { btn.textContent = 'Копировать'; }, 1900);
+    });
+    li.append(a, sz, btn);
+    ul.append(li);
+  }
+}
+
+$('quickClear').addEventListener('click', () => {
+  try { localStorage.removeItem(QUICK_KEY); } catch { /* ignore */ }
+  renderQuickHistory();
+  setQuickStatus('История быстрых ссылок очищена.');
+});
+
+$('quickSend').addEventListener('click', async () => {
+  const file = $('quickPick').files[0];
+  const time = $('quickTime').value || '24h';
+  const btn = $('quickSend');
+  if (btn.disabled) return;
+  if (!file) return setQuickStatus('Выбери файл.', true);
+  if (file.size > MAX_CLOUD_FILE) return setQuickStatus('Файл больше 500 МБ — выбери файл поменьше.', true);
+
+  btn.disabled = true;
+  const out = $('quickOut');
+  out.innerHTML = '';
+  try {
+    setQuickStatus('Загружаю… 0%');
+    const url = await uploadToLitterbox(file, file.name, time, (p) => {
+      setQuickStatus(`Загружаю… ${Math.round(p * 100)}%`);
+    });
+    setQuickStatus('Готово — ссылка ниже.');
+    appendCopyRow(out, 'Ссылка', url, { link: true });
+    const note = document.createElement('p');
+    note.className = 'out-note';
+    note.textContent = `Файл будет доступен ${UPLOAD_TIME_LABELS[time] || time}, потом удалится автоматически. Ссылка публичная — её можно отправить кому угодно.`;
+    out.append(note);
+    const list = getQuickHistory();
+    list.unshift({ name: file.name, url, size: file.size, time, at: Date.now() });
+    saveQuickHistory(list);
+    renderQuickHistory();
+    $('quickPick').value = '';
+  } catch (e) {
+    setQuickStatus(e.message || 'Не удалось загрузить файл.', true);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+/* ── Гостевые файлы: ссылка + пароль, без токена и GitHub ──── */
+
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+const b64s = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
+const b64urlEncode = (str) => btoa(str).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64urlDecode = (str) => {
+  let s = str.replace(/-/g, '+').replace(/_/g, '/');
+  while (s.length % 4) s += '=';
+  return atob(s);
+};
+
+async function keyFrom(pw, salt) {
+  const km = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt, iterations: 200000, hash: 'SHA-256' },
+    km,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt'],
+  );
+}
+
+function genPw() {
+  const a = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  return Array.from(crypto.getRandomValues(new Uint8Array(12)), (x) => a[x % a.length]).join('');
+}
+
+$('gsend').addEventListener('click', async () => {
+  const f = $('gpick').files[0];
+  const btn = $('gsend');
+  if (btn.disabled) return;
+  if (!f) return setGuestStatus('Выбери файл для гостя.', true);
+  if (f.size > MAX_CLOUD_FILE) return setGuestStatus('Файл больше 500 МБ — выбери файл поменьше.', true);
+
+  const time = $('gtime').value || '24h';
+  btn.disabled = true;
+  const out = $('guestOut');
+  out.innerHTML = '';
+  out.hidden = true;
+  try {
+    let pw = $('gpw').value.trim();
+    if (!pw) { pw = genPw(); $('gpw').value = pw; }
+
+    setGuestStatus('Шифрую файл…');
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const ivM = crypto.getRandomValues(new Uint8Array(12));
+    const ivB = crypto.getRandomValues(new Uint8Array(12));
+    const key = await keyFrom(pw, salt);
+    const meta = await crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv: ivM },
+      key,
+      enc.encode(JSON.stringify({ n: f.name, t: f.type || 'application/octet-stream', i: b64s(ivB) })),
+    );
+    const bin = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: ivB }, key, await f.arrayBuffer());
+
+    setGuestStatus('Загружаю зашифрованный файл… 0%');
+    const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    const url = await uploadToLitterbox(new Blob([bin], { type: 'application/octet-stream' }), `guest-${id}.bin`, time, (p) => {
+      setGuestStatus(`Загружаю зашифрованный файл… ${Math.round(p * 100)}%`);
+    });
+
+    const payload = { v: 1, u: url, s: b64s(salt), i: b64s(ivM), m: b64s(meta) };
+    const link = `${location.origin}${location.pathname}#g=${b64urlEncode(JSON.stringify(payload))}`;
+
+    setGuestStatus(`Готово. Ссылка действует ${UPLOAD_TIME_LABELS[time] || time}.`);
+    out.hidden = false;
+    appendCopyRow(out, 'Ссылка для гостя', link, { link: true });
+    appendCopyRow(out, 'Пароль', pw, { secret: true });
+    const note = document.createElement('p');
+    note.className = 'out-note';
+    note.textContent = 'Отправь гостю ссылку и пароль — лучше разными способами. Файл зашифрован в браузере: хостинг и GitHub видят только набор байтов.';
+    out.append(note);
+    $('gpick').value = '';
+  } catch (e) {
+    setGuestStatus(`Ошибка: ${e.message || 'не удалось подготовить файл'}`, true);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+let pendingGuest = null;
+let pwBlobUrl = null;
+
+function clearPwOutput() {
+  if (pwBlobUrl) {
+    URL.revokeObjectURL(pwBlobUrl);
+    pwBlobUrl = null;
+  }
+  $('pwOut').innerHTML = '';
+}
+
+function openGuestPrompt() {
+  clearPwOutput();
   $('pw').value = '';
   $('pwErr').textContent = '';
   $('pwErr').className = 'hint';
-  $('pwOut').innerHTML = '';
+  $('pwTitle').textContent = 'Вам файл';
+  $('pwSub').textContent = 'Введите пароль, который вам передали. Файл расшифруется прямо в браузере и скачается.';
+  const dialog = $('pwDialog');
+  if (!dialog.open) dialog.showModal();
+  $('pw').focus();
+}
+
+function parseGuestHash() {
+  const raw = location.hash || '';
+  if (!raw.startsWith('#g=')) return;
+  let payload;
+  try { payload = JSON.parse(b64urlDecode(raw.slice(3))); } catch { return; }
+  if (!payload || payload.v !== 1) return;
+  if (typeof payload.u !== 'string' || !/^https:\/\/litter\.catbox\.moe\/[A-Za-z0-9._-]+$/.test(payload.u)) return;
+  if (typeof payload.s !== 'string' || typeof payload.i !== 'string' || typeof payload.m !== 'string') return;
+  pendingGuest = payload;
+  if ($('qrDialog').open) $('qrDialog').close();
+  openGuestPrompt();
+}
+
+window.addEventListener('hashchange', parseGuestHash);
+
+/* ── Пароль: гостевые ссылки и старые файлы из репозитория ── */
+
+const PW_HASH = 'ab7d31f429446f2a9ead9cbb6af8a971a005d69d457ba892d55d9c656e1f7e3e';
+
+$('filesBtn').addEventListener('click', () => {
+  clearPwOutput();
+  $('pw').value = '';
+  $('pwErr').textContent = '';
+  $('pwErr').className = 'hint';
+  $('pwTitle').textContent = 'Пароль';
+  $('pwSub').textContent = 'Введите пароль от файлов. Гостевой пароль откроет только предназначенный вам файл.';
   $('pwDialog').showModal();
   $('pw').focus();
 });
@@ -240,76 +533,103 @@ async function checkPw() {
 $('pwOk').addEventListener('click', checkPw);
 $('pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') checkPw(); });
 
-/* ── Гостевые файлы: шифруются в браузере, пароль знает только гость ── */
+async function guestOpen(pw) {
+  const err = $('pwErr');
+  const out = $('pwOut');
+  clearPwOutput();
+  err.className = 'hint';
+  err.textContent = 'Проверяю…';
 
-const enc = new TextEncoder();
-const dec = new TextDecoder();
-const b64s = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
-const unb64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
+  // Новый формат: зашифрованный файл по ссылке (#g=...)
+  if (pendingGuest) {
+    let key;
+    let meta;
+    try {
+      key = await keyFrom(pw, unb64(pendingGuest.s));
+      meta = JSON.parse(dec.decode(await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: unb64(pendingGuest.i) }, key, unb64(pendingGuest.m),
+      )));
+    } catch {
+      err.className = 'hint err';
+      err.textContent = 'Неверный пароль.';
+      return;
+    }
 
-async function keyFrom(pw, salt) {
-  const km = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveKey']);
-  return crypto.subtle.deriveKey(
-    { name: 'PBKDF2', salt, iterations: 200000, hash: 'SHA-256' },
-    km,
-    { name: 'AES-GCM', length: 256 },
-    false,
-    ['encrypt', 'decrypt'],
-  );
-}
+    let buf;
+    try {
+      const res = await fetch(pendingGuest.u);
+      if (!res.ok) throw new Error(`ответ ${res.status}`);
+      buf = await res.arrayBuffer();
+    } catch {
+      err.className = 'hint err';
+      err.textContent = 'Не удалось скачать файл: возможно, срок ссылки истёк.';
+      return;
+    }
 
-function genPw() {
-  const a = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
-  return Array.from(crypto.getRandomValues(new Uint8Array(12)), (x) => a[x % a.length]).join('');
-}
+    let plain;
+    try {
+      plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(meta.i) }, key, buf);
+    } catch {
+      err.className = 'hint err';
+      err.textContent = 'Неверный пароль.';
+      return;
+    }
 
-async function ghPut(path, content, msg) {
-  const r = await fetch(ROOT + path, {
-    method: 'PUT',
-    headers: Object.assign({ 'Content-Type': 'application/json' }, headers()),
-    body: JSON.stringify({ message: msg, content }),
-  });
-  if (!r.ok) {
-    const j = await r.json().catch(() => ({}));
-    throw new Error(r.status === 401 ? 'токен неверный (401)' : (j.message || r.status));
+    pwBlobUrl = URL.createObjectURL(new Blob([plain], { type: meta.t || 'application/octet-stream' }));
+    const a = document.createElement('a');
+    a.href = pwBlobUrl;
+    a.download = meta.n || 'file';
+    a.textContent = `Скачать ${meta.n || 'файл'}`;
+    out.append(a);
+    err.className = 'hint';
+    err.textContent = 'Пароль верный — файл готов.';
+    pendingGuest = null;
+    history.replaceState(null, '', location.pathname + location.search);
+    setTimeout(() => { try { a.click(); } catch { /* ignore */ } }, 80);
+    return;
   }
-}
 
-$('gsend').addEventListener('click', async () => {
-  const token = $('token').value.trim();
-  const f = $('gpick').files[0];
-  if (!token) return setStatus('Вставь токен GitHub.', true);
-  if (!f) return setStatus('Выбери файл для гостя.', true);
-  if (f.size > 25 * 1048576) return setStatus('Файл больше 25 МБ.', true);
-  store.set(token);
+  // Старый формат: зашифрованные файлы в папке guest/ репозитория
   try {
-    let pw = $('gpw').value.trim();
-    if (!pw) { pw = genPw(); $('gpw').value = pw; }
-    setStatus('Шифрую и загружаю…');
-    const salt = crypto.getRandomValues(new Uint8Array(16));
-    const ivM = crypto.getRandomValues(new Uint8Array(12));
-    const ivB = crypto.getRandomValues(new Uint8Array(12));
-    const key = await keyFrom(pw, salt);
-    const meta = await crypto.subtle.encrypt(
-      { name: 'AES-GCM', iv: ivM },
-      key,
-      enc.encode(JSON.stringify({ n: f.name, i: b64s(ivB) })),
-    );
-    const bin = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: ivB }, key, await f.arrayBuffer());
-    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    await ghPut(`${GDIR}/${id}.bin`, await toBase64(new Blob([bin])), 'guest file');
-    await ghPut(
-      `${GDIR}/${id}.json`,
-      btoa(JSON.stringify({ s: b64s(salt), i: b64s(ivM), m: b64s(meta) })),
-      'guest meta',
-    );
-    $('gpick').value = '';
-    setStatus(`Готово. Пароль для гостя: ${pw} (запиши, потом его не восстановить)`);
-    loadGuest();
+    const r = await fetch(ROOT + GDIR, { headers: { Accept: 'application/vnd.github+json' } });
+    if (!r.ok) {
+      err.className = 'hint err';
+      err.textContent = 'Неверный пароль.';
+      return;
+    }
+    const all = await r.json();
+    for (const jf of all.filter((f) => f.name.endsWith('.json'))) {
+      const j = await (await fetch(jf.download_url)).json();
+      let key;
+      let meta;
+      try {
+        key = await keyFrom(pw, unb64(j.s));
+        meta = JSON.parse(dec.decode(await crypto.subtle.decrypt(
+          { name: 'AES-GCM', iv: unb64(j.i) }, key, unb64(j.m),
+        )));
+      } catch {
+        continue;
+      }
+      const bf = all.find((f) => f.name === jf.name.replace(/\.json$/, '.bin'));
+      if (!bf) continue;
+      const buf = await (await fetch(bf.download_url)).arrayBuffer();
+      const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(meta.i) }, key, buf);
+      pwBlobUrl = URL.createObjectURL(new Blob([plain]));
+      const a = document.createElement('a');
+      a.href = pwBlobUrl;
+      a.download = meta.n;
+      a.textContent = `Скачать ${meta.n}`;
+      out.append(a);
+      err.textContent = '';
+      return;
+    }
+    err.className = 'hint err';
+    err.textContent = 'Неверный пароль.';
   } catch (e) {
-    setStatus(`Ошибка: ${e.message}`, true);
+    err.className = 'hint err';
+    err.textContent = `Ошибка: ${e.message}`;
   }
-});
+}
 
 async function loadGuest() {
   const ul = $('glist');
@@ -335,7 +655,11 @@ async function loadGuest() {
       del.className = 'ghost';
       del.textContent = 'Отозвать';
       del.addEventListener('click', async () => {
-        if (!$('token').value.trim()) return setStatus('Для этого нужен токен.', true);
+        if (!$('token').value.trim()) {
+          $('tokenBox').open = true;
+          $('token').focus();
+          return setStatus('Для отзыва нужен токен GitHub.', true);
+        }
         if (!confirm('Отозвать доступ и удалить файл?')) return;
         for (const f of [jf, bf]) {
           if (!f) continue;
@@ -355,49 +679,5 @@ async function loadGuest() {
   }
 }
 
-// Вход гостя: пароль подбирается к зашифрованным файлам, подошедший открывает свой файл
-async function guestOpen(pw) {
-  const err = $('pwErr');
-  const out = $('pwOut');
-  out.innerHTML = '';
-  err.className = 'hint';
-  err.textContent = 'Проверяю…';
-  try {
-    const r = await fetch(ROOT + GDIR, { headers: { Accept: 'application/vnd.github+json' } });
-    if (!r.ok) {
-      err.className = 'hint err';
-      err.textContent = 'Неверный пароль.';
-      return;
-    }
-    const all = await r.json();
-    for (const jf of all.filter((f) => f.name.endsWith('.json'))) {
-      const j = await (await fetch(jf.download_url)).json();
-      let key;
-      let meta;
-      try {
-        key = await keyFrom(pw, unb64(j.s));
-        meta = JSON.parse(dec.decode(await crypto.subtle.decrypt(
-          { name: 'AES-GCM', iv: unb64(j.i) }, key, unb64(j.m),
-        )));
-      } catch {
-        continue;
-      }
-      const bf = all.find((f) => f.name === jf.name.replace(/\.json$/, '.bin'));
-      if (!bf) continue;
-      const buf = await (await fetch(bf.download_url)).arrayBuffer();
-      const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(meta.i) }, key, buf);
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([plain]));
-      a.download = meta.n;
-      a.textContent = `Скачать ${meta.n}`;
-      out.append(a);
-      err.textContent = '';
-      return;
-    }
-    err.className = 'hint err';
-    err.textContent = 'Неверный пароль.';
-  } catch (e) {
-    err.className = 'hint err';
-    err.textContent = `Ошибка: ${e.message}`;
-  }
-}
+// Разбор гостевой ссылки при открытии страницы
+parseGuestHash();
