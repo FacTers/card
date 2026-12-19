@@ -1,477 +1,196 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FacTers</title>
-<link rel="icon" href="avatar.jpg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@700&family=Rubik:wght@400;500&display=swap" rel="stylesheet">
-<style>
-  :root {
-    --bg: #15110e;
-    --card: #1e1914;
-    --line: #34291f;
-    --text: #f3ece4;
-    --muted: #a39484;
-    --orange: #ff8a3d;
-    --orange-deep: #e5671a;
-
-    /* Фоновая гифка: вставь сюда имя файла, например url("bg.gif") */
-    --bg-gif: none;
-  }
-  * { box-sizing: border-box; margin: 0; }
-  html, body { height: 100%; }
-  body {
-    font-family: "Rubik", system-ui, sans-serif;
-    color: var(--text);
-    background: var(--bg) var(--bg-gif) center / cover no-repeat fixed;
-    display: grid;
-    place-items: center;
-    padding: 24px 16px;
-  }
-  body::before {
-    content: "";
-    position: fixed; inset: 0;
-    background: radial-gradient(ellipse at 50% 20%, rgba(21,17,14,.55), rgba(21,17,14,.92));
-    z-index: -1;
-  }
-  .card {
-    width: 100%;
-    max-width: 380px;
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 20px;
-    padding: 32px 24px 24px;
-    text-align: center;
-    box-shadow: 0 0 0 1px rgba(255,138,61,.06), 0 24px 60px rgba(0,0,0,.5);
-    animation: rise .6s ease-out both;
-  }
-  @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
-  .avatar {
-    width: 132px; height: 132px;
-    margin: 0 auto 20px;
-    border-radius: 24px;
-    border: 3px solid var(--orange);
-    box-shadow: 0 0 40px rgba(255,138,61,.35);
-    object-fit: cover;
-    display: block;
-    image-rendering: pixelated;
-    background: #fff;
-  }
-  h1 {
-    font-family: "Silkscreen", monospace;
-    font-size: 2.1rem;
-    letter-spacing: .02em;
-    color: var(--orange);
-    text-shadow: 3px 3px 0 rgba(229,103,26,.25);
-  }
-  .bio { margin-top: 8px; color: var(--muted); font-size: .95rem; line-height: 1.5; }
-  .links { margin-top: 28px; display: grid; gap: 10px; }
-  .links a {
-    display: flex; align-items: center; gap: 14px;
-    padding: 14px 16px;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    color: var(--text);
-    text-decoration: none;
-    font-weight: 500;
-    background: rgba(255,255,255,.02);
-    transition: background .15s, border-color .15s, transform .15s;
-  }
-  .links a:hover, .links a:focus-visible {
-    background: var(--orange);
-    border-color: var(--orange);
-    color: #1a120a;
-    transform: translateY(-2px);
-    outline: none;
-  }
-  .links img { width: 22px; height: 22px; flex: none; transition: filter .15s; }
-  .links a:hover img, .links a:focus-visible img { filter: brightness(0); }
-  .links span:last-child { margin-left: auto; color: var(--muted); font-size: .8rem; font-weight: 400; }
-  .links a:hover span:last-child, .links a:focus-visible span:last-child { color: #3b2410; }
-  @media (prefers-reduced-motion: reduce) {
-    .card { animation: none; }
-    .links a { transition: none; }
-  }
-
-  /* Скрытая панель файлов */
-  dialog {
-    width: min(92vw, 440px);
-    max-height: 86vh;
-    overflow: auto;
-    background: var(--card);
-    color: var(--text);
-    border: 1px solid var(--orange);
-    border-radius: 18px;
-    padding: 22px 20px;
-    box-shadow: 0 0 50px rgba(255,138,61,.25);
-  }
-  dialog::backdrop { background: rgba(10,8,6,.75); }
-  dialog h2 { font-family: "Silkscreen", monospace; color: var(--orange); font-size: 1.2rem; margin-bottom: 14px; }
-  dialog label { display: block; color: var(--muted); font-size: .85rem; margin: 14px 0 6px; }
-  dialog input[type=password], dialog input[type=file], dialog input[type=text] {
-    width: 100%; padding: 10px 12px; color: var(--text);
-    background: var(--bg); border: 1px solid var(--line); border-radius: 10px; font: inherit;
-  }
-  .row { display: flex; gap: 8px; margin-top: 12px; }
-  button {
-    font: inherit; font-weight: 500; cursor: pointer;
-    padding: 10px 14px; border-radius: 10px;
-    border: 1px solid var(--orange); background: var(--orange); color: #1a120a;
-  }
-  button.ghost { background: transparent; color: var(--text); border-color: var(--line); }
-  button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-  #status { margin-top: 12px; font-size: .88rem; color: var(--muted); min-height: 1.2em; word-break: break-word; }
-  #status.err { color: #ff6b5e; }
-  #files, #glist { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 8px; }
-  #files li, #glist li {
-    display: flex; align-items: center; gap: 10px;
-    padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: .9rem;
-  }
-  #files a, #glist a { color: var(--orange); text-decoration: none; overflow-wrap: anywhere; flex: 1; }
-  #files small, #glist small { color: var(--muted); white-space: nowrap; }
-  #files button, #glist button { padding: 4px 9px; font-size: .8rem; }
-  .hint { color: var(--muted); font-size: .8rem; line-height: 1.45; margin-top: 14px; }
-
-  .tools { margin-top: 18px; display: flex; gap: 8px; justify-content: center; }
-  .tools button { padding: 7px 14px; font-size: .85rem; }
-  .tools button:hover { background: var(--orange); border-color: var(--orange); color: #1a120a; }
-  #qrDialog { text-align: center; }
-  #qrDialog img { width: 100%; max-width: 280px; border-radius: 12px; image-rendering: pixelated; background: #fff; }
-  #qrDialog p { color: var(--muted); font-size: .85rem; margin-top: 10px; overflow-wrap: anywhere; }
-  #pwOut { margin-top: 12px; }
-  #pwOut a { display: inline-block; padding: 10px 14px; border-radius: 10px; background: var(--orange); color: #1a120a; text-decoration: none; font-weight: 500; overflow-wrap: anywhere; }
-  dialog h3 { font-family: "Silkscreen", monospace; color: var(--orange); font-size: 1rem; margin-top: 24px; }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090705">
+  <meta name="description" content="FacTers — личная карточка со всеми ссылками: Telegram, Discord, TikTok, Steam и проект Modpack Vault.">
+  <title>FacTers — личная карточка</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/manrope-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/unbounded-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main class="card">
-    <img class="avatar" src="avatar.jpg" alt="Аватар FacTers">
-    <h1>FacTers</h1>
-    <p class="bio">Пиши, где тебе удобнее.</p>
+  <div class="bg" aria-hidden="true">
+    <div class="bg-grid"></div>
+    <span class="glow glow-a"></span>
+    <span class="glow glow-b"></span>
+    <span class="glow glow-c"></span>
+    <span class="watermark">FACTERS</span>
+  </div>
+  <div class="cursor-glow" aria-hidden="true"></div>
+  <div class="noise" aria-hidden="true"></div>
 
-    <nav class="links">
-      <a href="https://t.me/FacTers" target="_blank" rel="noopener">
-        <img src="https://cdn.simpleicons.org/telegram/ff8a3d" alt="">
-        <span>Telegram</span><span>@FacTers</span>
-      </a>
-      <a href="https://discord.com/users/793815568050159646" target="_blank" rel="noopener">
-        <img src="https://cdn.simpleicons.org/discord/ff8a3d" alt="">
-        <span>Discord</span><span>профиль</span>
-      </a>
-      <a href="https://www.tiktok.com/@factersss" target="_blank" rel="noopener">
-        <img src="https://cdn.simpleicons.org/tiktok/ff8a3d" alt="">
-        <span>TikTok</span><span>@factersss</span>
-      </a>
-      <a href="https://steamcommunity.com/profiles/76561199220181195/" target="_blank" rel="noopener">
-        <img src="https://cdn.simpleicons.org/steam/ff8a3d" alt="">
-        <span>Steam</span><span>профиль</span>
-      </a>
-    </nav>
+  <main class="stage">
+    <article class="profile-card" aria-label="Карточка FacTers">
+      <div class="card-top">
+        <span class="status-pill"><i aria-hidden="true"></i> на связи</span>
+        <span class="card-index">CARD / 01</span>
+      </div>
 
-    <div class="tools">
-      <button class="ghost" id="qrBtn">QR-код</button>
-      <button class="ghost" id="filesBtn">Файлы</button>
-    </div>
+      <div class="card-grid">
+        <section class="identity" aria-labelledby="profileName">
+          <div class="avatar-wrap">
+            <div class="avatar-frame">
+              <img class="avatar" src="avatar.jpg" alt="Аватар FacTers в стиле Minecraft" width="640" height="640">
+            </div>
+            <span class="avatar-badge" aria-hidden="true">F</span>
+          </div>
+          <div class="eyebrow">личная карточка</div>
+          <h1 id="profileName">FacTers</h1>
+          <p class="bio">Пиши, где тебе удобнее.</p>
+          <div class="tags" aria-label="Интересы">
+            <span>Minecraft</span>
+            <span>модпаки</span>
+            <span>co-op</span>
+          </div>
+        </section>
+
+        <section class="links-panel" aria-label="Ссылки">
+          <div class="panel-head"><span>Связаться</span><span>04 канала</span></div>
+          <nav class="links" aria-label="Соцсети">
+            <a class="link-card" href="https://t.me/FacTers" target="_blank" rel="noopener" aria-label="Telegram — @FacTers">
+              <span class="link-icon"><span class="si si-telegram" aria-hidden="true"></span></span>
+              <span class="link-text"><b>Telegram</b><small>@FacTers</small></span>
+              <span class="link-arrow" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
+              </span>
+            </a>
+            <a class="link-card" href="https://discord.com/users/793815568050159646" target="_blank" rel="noopener" aria-label="Discord — профиль">
+              <span class="link-icon"><span class="si si-discord" aria-hidden="true"></span></span>
+              <span class="link-text"><b>Discord</b><small>профиль</small></span>
+              <span class="link-arrow" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
+              </span>
+            </a>
+            <a class="link-card" href="https://www.tiktok.com/@factersss" target="_blank" rel="noopener" aria-label="TikTok — @factersss">
+              <span class="link-icon"><span class="si si-tiktok" aria-hidden="true"></span></span>
+              <span class="link-text"><b>TikTok</b><small>@factersss</small></span>
+              <span class="link-arrow" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
+              </span>
+            </a>
+            <a class="link-card" href="https://steamcommunity.com/profiles/76561199220181195/" target="_blank" rel="noopener" aria-label="Steam — профиль">
+              <span class="link-icon"><span class="si si-steam" aria-hidden="true"></span></span>
+              <span class="link-text"><b>Steam</b><small>профиль</small></span>
+              <span class="link-arrow" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
+              </span>
+            </a>
+          </nav>
+
+          <a class="project-card" href="https://facters.github.io/Modpack-Vault/" target="_blank" rel="noopener" aria-label="Открыть проект Modpack Vault">
+            <span class="project-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 20.5 7.8v8.4L12 21l-8.5-4.8V7.8L12 3Z"/><circle cx="12" cy="12" r="3.1"/><path d="M12 6.6v2.3M12 15.1v2.3M6.6 12h2.3M15.1 12h2.3"/></svg>
+            </span>
+            <span class="project-text">
+              <small>мой проект</small>
+              <b>Modpack Vault</b>
+              <em>Наш архив сборок Minecraft: оценки, статистика и тир-лист</em>
+            </span>
+            <svg class="project-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+          </a>
+        </section>
+      </div>
+
+      <footer class="card-foot">
+        <div class="foot-left"><span class="sig">FACTERS</span><span class="dot">•</span><span>2026</span></div>
+        <div class="tools">
+          <button class="tool-btn" type="button" id="qrBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M13.5 13.5h3v3h-3zM17.5 17.5h3v3h-3zM13.5 20.5h2M20.5 13.5v2"/></svg>
+            <span>QR-код</span>
+          </button>
+          <button class="tool-btn" type="button" id="filesBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.5v2.5"/></svg>
+            <span>Файлы</span>
+          </button>
+        </div>
+      </footer>
+    </article>
+
+    <p class="under-card">Сохрани QR-код, чтобы быстро поделиться карточкой.</p>
   </main>
 
-  <dialog id="qrDialog">
-    <h2>QR-код</h2>
-    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAApQAAAKUCAAAAACfpPfgAAAWfmNhQlgAABZ+anVtYgAAAB5qdW1kYzJwYQARABCAAACqADibcQNjMnBhAAAAFlhqdW1iAAAAR2p1bWRjMm1hABEAEIAAAKoAOJtxA3VybjpjMnBhOjUwNGFmYjgwLTI2MTMtNDg1Ny1hNDY4LTNhZTJlODc1MWY2ZAAAAAOTanVtYgAAAClqdW1kYzJhcwARABCAAACqADibcQNjMnBhLmFzc2VydGlvbnMAAAAAuGp1bWIAAABEanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5pbmdyZWRpZW50LnYzAAAAABhjMnNoDKC7+WsSlKSvKXeWJaHdWgAAAGxjYm9yo2lkYzpmb3JtYXRpaW1hZ2UvcG5namluc3RhbmNlSUR4LHhtcDppaWQ6NDFhMzYxNzItYmRjYy00ZTJlLThkNGMtNjZkOWUyNDcxNzNlbHJlbGF0aW9uc2hpcGhwYXJlbnRPZgAAAeJqdW1iAAAAQWp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuYWN0aW9ucy52MgAAAAAYYzJzaNSoDFNY5B9gXPfKJojsgqEAAAGZY2JvcqJnYWN0aW9uc4KiZmFjdGlvbmtjMnBhLm9wZW5lZGpwYXJhbWV0ZXJzoWtpbmdyZWRpZW50c4GiY3VybHgtc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5pbmdyZWRpZW50LnYzZGhhc2hYIKUEWLQhC1Lzv956Hez9RJZyDdMuG9pXzeXezhleKRAipGZhY3Rpb254HWNvbS5hbnRocm9waWMuY2xhdWRlLnByb3ZpZGVkanBhcmFtZXRlcnOheB9jb20uYW50aHJvcGljLm9yaWdpbi1jb25maWRlbmNlZ3Vua25vd25rZGVzY3JpcHRpb254ZkNsYXVkZSBwcm92aWRlZCB0aGlzIGZpbGUgYXQgdGhlIHJlcXVlc3Qgb2YgYSB1c2VyIGFuZCBtYXkgaGF2ZSBjcmVhdGVkIG9yIG1vZGlmaWVkIHRoZSBmaWxlIGNvbnRlbnRzLm1zb2Z0d2FyZUFnZW50oWRuYW1lZkNsYXVkZXJhbGxBY3Rpb25zSW5jbHVkZWT1AAAAyGp1bWIAAABAanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5oYXNoLmRhdGEAAAAAGGMyc2hY+UYpFMi0h4rW1kJK0kQNAAAAgGNib3KlY2FsZ2ZzaGEyNTZjcGFkTQAAAAAAAAAAAAAAAABkaGFzaFggjmJOkZr5sm/V9js3rhS4C/5Ky4TCdoe8VLxkOSWbQ2RkbmFtZW5qdW1iZiBtYW5pZmVzdGpleGNsdXNpb25zgaJlc3RhcnQYIWZsZW5ndGgZFooAAAI+anVtYgAAACdqdW1kYzJjbAARABCAAACqADibcQNjMnBhLmNsYWltLnYyAAAAAg9jYm9ypWNhbGdmc2hhMjU2aXNpZ25hdHVyZXhNc2VsZiNqdW1iZj0vYzJwYS91cm46YzJwYTo1MDRhZmI4MC0yNjEzLTQ4NTctYTQ2OC0zYWUyZTg3NTFmNmQvYzJwYS5zaWduYXR1cmVqaW5zdGFuY2VJRHgseG1wOmlpZDozODFjMWM4Mi02ZTRhLTQxNjMtYThhNS1hOWFkMjNkYThjMzlyY3JlYXRlZF9hc3NlcnRpb25zg6JjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggpQRYtCELUvO/3nod7P1ElnIN0y4b2lfN5d7OGV4pECKiY3VybHgqc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5hY3Rpb25zLnYyZGhhc2hYIHsKljFS/284cns291ouM37p7LL4Qif7DPpHq3ArVHv0omN1cmx4KXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaGFzaC5kYXRhZGhhc2hYINdTtP3AlTk3wyrXtzTgjGZ/oKIA+IaAz+Tt3Y5mTWq8dGNsYWltX2dlbmVyYXRvcl9pbmZvo2RuYW1lb0FudGhyb3BpYyBGaWxlc2d2ZXJzaW9uZTEuMC4wa3NwZWNWZXJzaW9uZTIuNC4wAAAQOGp1bWIAAAAoanVtZGMyY3MAEQAQgAAAqgA4m3EDYzJwYS5zaWduYXR1cmUAAAAQCGNib3LShFkCEqIBJhghWQIKMIICBjCCAY2gAwIBAgIUQOWgCu7COdC+uIP6BkIFPWdVEwAwCgYIKoZIzj0EAwMwSTEXMBUGA1UEChMOQW50aHJvcGljLCBQQkMxLjAsBgNVBAMTJUFudGhyb3BpYyBDb250ZW50IENyZWRlbnRpYWxzIFJvb3QgQ0EwHhcNMjYwODA3MTg0MzU2WhcNMjgwODA2MTk0MzU2WjBEMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEpMCcGA1UEAxMgQW50aHJvcGljIENsYXVkZSBDb250ZW50IFNpZ25pbmcwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAASYegpry1AYBRTVNL1CpTlbROnY3dey+UrsF9C3phYrATN3ZHf93Mo8RQN0KOUuOn19P4oWNFWe5n2/She9N7eTo1gwVjAOBgNVHQ8BAf8EBAMCB4AwFQYDVR0lBA4wDAYKKwYBBAGD6F4CATAMBgNVHRMBAf8EAjAAMB8GA1UdIwQYMBaAFM5R4gSBTmRbI/jjxM+aPpzB11zCMAoGCCqGSM49BAMDA2cAMGQCMDFzHRSeAXrSy1WOzkbhPZ6Km2wGTmZ/2gK18k8BQGXyqz88Rdrz6CTX9flAnYNVxgIwcF9c3fVhqmJKpi+UhasNUMko69cyX6STPfta3Q8EjyzDjzoyrol46FP6VFHhvUcJoWNwYWRZDZ4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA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" alt="QR-код со ссылкой на страницу">
-    <p>https://facters.github.io/card/</p>
-    <div class="row"><button class="ghost" id="qrClose">Закрыть</button></div>
+  <!-- QR-код -->
+  <dialog id="qrDialog" class="qr-dialog" aria-labelledby="qrTitle">
+    <button type="button" class="dialog-x" id="qrClose" aria-label="Закрыть">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+    </button>
+    <div class="dialog-kicker">Поделиться</div>
+    <h2 id="qrTitle">QR-код</h2>
+    <p class="dialog-sub">Наведи камеру телефона — откроется эта карточка со всеми ссылками.</p>
+    <div class="qr-frame">
+      <img src="qr.png" alt="QR-код со ссылкой на страницу https://facters.github.io/card/" width="280" height="280">
+    </div>
+    <p class="qr-url" id="qrUrl" title="Нажмите, чтобы выделить ссылку">https://facters.github.io/card/</p>
+    <div class="row">
+      <button type="button" class="btn-primary" id="qrCopy">Скопировать ссылку</button>
+    </div>
   </dialog>
 
-  <dialog id="pwDialog">
-    <h2>Пароль</h2>
+  <!-- Пароль -->
+  <dialog id="pwDialog" class="pw-dialog" aria-labelledby="pwTitle">
+    <button type="button" class="dialog-x" id="pwClose" aria-label="Закрыть">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+    </button>
+    <div class="dialog-kicker">Закрытый раздел</div>
+    <h2 id="pwTitle">Пароль</h2>
+    <p class="dialog-sub">Введите пароль от файлов. Гостевой пароль откроет только предназначенный вам файл.</p>
+    <label class="field-label" for="pw">Пароль</label>
     <input id="pw" type="password" placeholder="Введите пароль" autocomplete="off">
     <div class="row">
-      <button id="pwOk">Войти</button>
-      <button class="ghost" id="pwClose">Отмена</button>
+      <button type="button" class="btn-primary" id="pwOk">Войти</button>
     </div>
-    <p id="pwErr" class="hint"></p>
+    <p id="pwErr" class="hint" role="status"></p>
     <div id="pwOut"></div>
   </dialog>
 
-  <dialog id="panel">
-    <h2>Файлы</h2>
-    <ul id="files"><li><small>Загрузка списка…</small></li></ul>
-
-    <label for="token">Токен GitHub (нужен только для загрузки и удаления)</label>
-    <input id="token" type="password" placeholder="github_pat_..." autocomplete="off">
-    <label for="pick">Выбрать файлы</label>
-    <input id="pick" type="file" multiple>
-    <div class="row">
-      <button id="send">Загрузить</button>
-      <button id="close" class="ghost">Закрыть</button>
+  <!-- Панель файлов -->
+  <dialog id="panel" class="panel-dialog" aria-labelledby="panelTitle">
+    <div class="panel-head">
+      <div>
+        <div class="dialog-kicker">Управление</div>
+        <h2 id="panelTitle">Файлы</h2>
+      </div>
+      <button type="button" class="dialog-x" id="close" aria-label="Закрыть">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
     </div>
-    <p id="status"></p>
+    <p class="dialog-sub">Публичные файлы репозитория. Скачивать можно без токена, загрузка и удаление — с GitHub-токеном.</p>
 
-    <h3>Для гостя</h3>
-    <ul id="glist"><li><small>Пока пусто</small></li></ul>
-    <label for="gpick">Файл для гостя (шифруется на твоём устройстве)</label>
-    <input id="gpick" type="file">
-    <label for="gpw">Пароль гостя (пусто — создам сам)</label>
-    <input id="gpw" type="text" autocomplete="off">
-    <div class="row"><button id="gsend">Отправить гостю</button></div>
-    <p class="hint">Скачивать можно без токена. Токен вводи только на своём телефоне, не на чужом компьютере. Все файлы публичные: любой, у кого есть ссылка, их откроет.</p>
+    <section class="panel-section">
+      <h3><span>01</span> Публичные файлы</h3>
+      <ul id="files"><li><small>Загрузка списка…</small></li></ul>
+    </section>
+
+    <section class="panel-section">
+      <h3><span>02</span> Загрузка</h3>
+      <label class="field-label" for="token">Токен GitHub <small>нужен только для загрузки и удаления</small></label>
+      <input id="token" type="password" placeholder="github_pat_..." autocomplete="off">
+      <label class="field-label" for="pick">Выбрать файлы <small>до 25 МБ на файл</small></label>
+      <input id="pick" type="file" multiple>
+      <div class="row">
+        <button type="button" class="btn-primary" id="send">Загрузить</button>
+      </div>
+      <p id="status" role="status"></p>
+    </section>
+
+    <section class="panel-section">
+      <h3><span>03</span> Для гостя</h3>
+      <ul id="glist"><li><small>Пока пусто</small></li></ul>
+      <label class="field-label" for="gpick">Файл для гостя <small>шифруется на твоём устройстве</small></label>
+      <input id="gpick" type="file">
+      <label class="field-label" for="gpw">Пароль гостя <small>пусто — создам сам</small></label>
+      <input id="gpw" type="text" autocomplete="off" placeholder="Можно оставить пустым">
+      <div class="row">
+        <button type="button" class="btn-primary" id="gsend">Отправить гостю</button>
+      </div>
+    </section>
+
+    <p class="hint warning"><strong>Важно:</strong> скачивать можно без токена. Токен вводи только на своём устройстве, не на чужом компьютере. Все файлы публичные: любой, у кого есть ссылка, их откроет.</p>
   </dialog>
 
-  <script>
-    const OWNER = "facters", REPO = "card", DIR = "files";
-    const API = "https://api.github.com/repos/" + OWNER + "/" + REPO + "/contents/" + DIR;
-    const $ = (id) => document.getElementById(id);
-    const panel = $("panel"), statusEl = $("status");
-
-    const store = {
-      get() { try { return localStorage.getItem("gh_token") || ""; } catch (e) { return ""; } },
-      set(v) { try { localStorage.setItem("gh_token", v); } catch (e) {} }
-    };
-
-    function setStatus(msg, isErr) {
-      statusEl.textContent = msg;
-      statusEl.className = isErr ? "err" : "";
-    }
-    function headers() {
-      const h = { "Accept": "application/vnd.github+json" };
-      const t = $("token").value.trim();
-      if (t) h["Authorization"] = "Bearer " + t;
-      return h;
-    }
-    function fmtSize(n) {
-      return n > 1048576 ? (n / 1048576).toFixed(1) + " МБ" : Math.max(1, Math.round(n / 1024)) + " КБ";
-    }
-    function openPanel() {
-      $("token").value = store.get();
-      setStatus("");
-      panel.showModal();
-      loadList();
-      loadGuest();
-    }
-    $("close").addEventListener("click", () => panel.close());
-
-    async function loadList() {
-      const ul = $("files");
-      try {
-        let r = await fetch(API, { headers: headers() });
-        if (r.status === 401) r = await fetch(API, { headers: { "Accept": "application/vnd.github+json" } });
-        if (r.status === 404) { ul.innerHTML = "<li><small>Пока пусто</small></li>"; return; }
-        if (!r.ok) throw new Error("GitHub ответил " + r.status);
-        const items = (await r.json()).filter((f) => f.type === "file" && f.name !== ".gitkeep");
-        ul.innerHTML = "";
-        if (!items.length) { ul.innerHTML = "<li><small>Пока пусто</small></li>"; return; }
-        items.forEach((f) => {
-          const li = document.createElement("li");
-          const a = document.createElement("a");
-          a.href = f.download_url; a.textContent = f.name; a.target = "_blank"; a.rel = "noopener";
-          const sz = document.createElement("small"); sz.textContent = fmtSize(f.size);
-          const del = document.createElement("button");
-          del.className = "ghost"; del.textContent = "Удалить";
-          del.addEventListener("click", () => removeFile(f));
-          li.append(a, sz, del);
-          ul.append(li);
-        });
-      } catch (e) {
-        ul.innerHTML = "";
-        setStatus("Не удалось загрузить список: " + e.message, true);
-      }
-    }
-
-    function toBase64(file) {
-      return new Promise((res, rej) => {
-        const fr = new FileReader();
-        fr.onload = () => res(String(fr.result).split(",")[1]);
-        fr.onerror = () => rej(new Error("Не удалось прочитать файл"));
-        fr.readAsDataURL(file);
-      });
-    }
-    function safeName(n) { return n.replace(/[^\w.\-а-яА-ЯёЁ ]/g, "_"); }
-
-    $("send").addEventListener("click", async () => {
-      const token = $("token").value.trim();
-      const files = $("pick").files;
-      if (!token) return setStatus("Вставь токен GitHub.", true);
-      if (!files.length) return setStatus("Выбери файл.", true);
-      store.set(token);
-      for (const file of files) {
-        try {
-          if (file.size > 25 * 1048576) throw new Error("файл больше 25 МБ");
-          setStatus("Загружаю " + file.name + "…");
-          const name = safeName(file.name);
-          const url = API + "/" + encodeURIComponent(name);
-          let sha;
-          const ex = await fetch(url, { headers: headers() });
-          if (ex.ok) sha = (await ex.json()).sha;
-          const body = { message: "upload " + name, content: await toBase64(file) };
-          if (sha) body.sha = sha;
-          const r = await fetch(url, {
-            method: "PUT",
-            headers: Object.assign({ "Content-Type": "application/json" }, headers()),
-            body: JSON.stringify(body)
-          });
-          if (!r.ok) {
-            const j = await r.json().catch(() => ({}));
-            throw new Error(r.status === 401 ? "токен неверный или скопирован не полностью (401)" : r.status === 403 || r.status === 404 ? "у токена нет прав Contents: Read and write на репозиторий card (" + r.status + ")" : (j.message || r.status));
-          }
-          setStatus("Загружено: " + name);
-        } catch (e) {
-          return setStatus("Ошибка (" + file.name + "): " + e.message, true);
-        }
-      }
-      $("pick").value = "";
-      loadList();
-    });
-
-    async function removeFile(f) {
-      const token = $("token").value.trim();
-      if (!token) return setStatus("Для удаления нужен токен.", true);
-      if (!confirm("Удалить " + f.name + "?")) return;
-      const r = await fetch(API + "/" + encodeURIComponent(f.name), {
-        method: "DELETE",
-        headers: Object.assign({ "Content-Type": "application/json" }, headers()),
-        body: JSON.stringify({ message: "delete " + f.name, sha: f.sha })
-      });
-      setStatus(r.ok ? "Удалено: " + f.name : "Не удалось удалить (" + r.status + ")", !r.ok);
-      loadList();
-    }
-
-    // QR и вход по паролю
-    const PW_HASH = "ab7d31f429446f2a9ead9cbb6af8a971a005d69d457ba892d55d9c656e1f7e3e";
-    $("qrBtn").addEventListener("click", () => $("qrDialog").showModal());
-    $("qrClose").addEventListener("click", () => $("qrDialog").close());
-    $("filesBtn").addEventListener("click", () => { $("pw").value = ""; $("pwErr").textContent = ""; $("pwOut").innerHTML = ""; $("pwDialog").showModal(); $("pw").focus(); });
-    $("pwClose").addEventListener("click", () => $("pwDialog").close());
-    async function sha256(t) {
-      const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
-      return Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, "0")).join("");
-    }
-    async function checkPw() {
-      if ((await sha256($("pw").value)) === PW_HASH) { $("pwDialog").close(); openPanel(); }
-      else if ($("pw").value) { guestOpen($("pw").value); }
-    }
-    $("pwOk").addEventListener("click", checkPw);
-    $("pw").addEventListener("keydown", (e) => { if (e.key === "Enter") checkPw(); });
-
-    // ---- Гостевые файлы: шифруются в браузере, пароль знает только гость ----
-    const ROOT = "https://api.github.com/repos/" + OWNER + "/" + REPO + "/contents/";
-    const GDIR = "guest";
-    const enc = new TextEncoder(), dec = new TextDecoder();
-    const b64s = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
-    const unb64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
-    async function keyFrom(pw, salt) {
-      const km = await crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveKey"]);
-      return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 200000, hash: "SHA-256" },
-        km, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
-    }
-    function genPw() {
-      const a = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789";
-      return Array.from(crypto.getRandomValues(new Uint8Array(12)), (x) => a[x % a.length]).join("");
-    }
-    async function ghPut(path, content, msg) {
-      const r = await fetch(ROOT + path, {
-        method: "PUT",
-        headers: Object.assign({ "Content-Type": "application/json" }, headers()),
-        body: JSON.stringify({ message: msg, content })
-      });
-      if (!r.ok) {
-        const j = await r.json().catch(() => ({}));
-        throw new Error(r.status === 401 ? "токен неверный (401)" : (j.message || r.status));
-      }
-    }
-
-    $("gsend").addEventListener("click", async () => {
-      const token = $("token").value.trim(), f = $("gpick").files[0];
-      if (!token) return setStatus("Вставь токен GitHub.", true);
-      if (!f) return setStatus("Выбери файл для гостя.", true);
-      if (f.size > 25 * 1048576) return setStatus("Файл больше 25 МБ.", true);
-      store.set(token);
-      try {
-        let pw = $("gpw").value.trim();
-        if (!pw) { pw = genPw(); $("gpw").value = pw; }
-        setStatus("Шифрую и загружаю…");
-        const salt = crypto.getRandomValues(new Uint8Array(16));
-        const ivM = crypto.getRandomValues(new Uint8Array(12));
-        const ivB = crypto.getRandomValues(new Uint8Array(12));
-        const key = await keyFrom(pw, salt);
-        const meta = await crypto.subtle.encrypt({ name: "AES-GCM", iv: ivM }, key,
-          enc.encode(JSON.stringify({ n: f.name, i: b64s(ivB) })));
-        const bin = await crypto.subtle.encrypt({ name: "AES-GCM", iv: ivB }, key, await f.arrayBuffer());
-        const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-        await ghPut(GDIR + "/" + id + ".bin", await toBase64(new Blob([bin])), "guest file");
-        await ghPut(GDIR + "/" + id + ".json",
-          btoa(JSON.stringify({ s: b64s(salt), i: b64s(ivM), m: b64s(meta) })), "guest meta");
-        $("gpick").value = "";
-        setStatus("Готово. Пароль для гостя: " + pw + " (запиши, потом его не восстановить)");
-        loadGuest();
-      } catch (e) { setStatus("Ошибка: " + e.message, true); }
-    });
-
-    async function loadGuest() {
-      const ul = $("glist");
-      try {
-        let r = await fetch(ROOT + GDIR, { headers: headers() });
-        if (r.status === 401) r = await fetch(ROOT + GDIR, { headers: { "Accept": "application/vnd.github+json" } });
-        if (!r.ok) { ul.innerHTML = "<li><small>Пока пусто</small></li>"; return; }
-        const all = await r.json();
-        const jsons = all.filter((f) => f.name.endsWith(".json"));
-        ul.innerHTML = "";
-        if (!jsons.length) { ul.innerHTML = "<li><small>Пока пусто</small></li>"; return; }
-        jsons.forEach((jf) => {
-          const id = jf.name.replace(/\.json$/, "");
-          const bf = all.find((f) => f.name === id + ".bin");
-          const li = document.createElement("li");
-          const t = document.createElement("a"); t.textContent = "Файл гостя " + id; t.style.pointerEvents = "none";
-          const sz = document.createElement("small"); sz.textContent = bf ? fmtSize(bf.size) : "";
-          const del = document.createElement("button"); del.className = "ghost"; del.textContent = "Отозвать";
-          del.addEventListener("click", async () => {
-            if (!$("token").value.trim()) return setStatus("Для этого нужен токен.", true);
-            if (!confirm("Отозвать доступ и удалить файл?")) return;
-            for (const f of [jf, bf]) {
-              if (!f) continue;
-              await fetch(ROOT + GDIR + "/" + f.name, {
-                method: "DELETE",
-                headers: Object.assign({ "Content-Type": "application/json" }, headers()),
-                body: JSON.stringify({ message: "revoke " + f.name, sha: f.sha })
-              });
-            }
-            loadGuest();
-          });
-          li.append(t, sz, del); ul.append(li);
-        });
-      } catch (e) { ul.innerHTML = "<li><small>Не удалось загрузить</small></li>"; }
-    }
-
-    // Вход гостя: пароль подбирается к зашифрованным файлам, подошедший открывает свой файл
-    async function guestOpen(pw) {
-      const err = $("pwErr"), out = $("pwOut");
-      out.innerHTML = ""; err.textContent = "Проверяю…";
-      try {
-        const r = await fetch(ROOT + GDIR, { headers: { "Accept": "application/vnd.github+json" } });
-        if (!r.ok) { err.textContent = "Неверный пароль."; return; }
-        const all = await r.json();
-        for (const jf of all.filter((f) => f.name.endsWith(".json"))) {
-          const j = await (await fetch(jf.download_url)).json();
-          let key, meta;
-          try {
-            key = await keyFrom(pw, unb64(j.s));
-            meta = JSON.parse(dec.decode(await crypto.subtle.decrypt(
-              { name: "AES-GCM", iv: unb64(j.i) }, key, unb64(j.m))));
-          } catch (e) { continue; }
-          const bf = all.find((f) => f.name === jf.name.replace(/\.json$/, ".bin"));
-          if (!bf) continue;
-          const buf = await (await fetch(bf.download_url)).arrayBuffer();
-          const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(meta.i) }, key, buf);
-          const a = document.createElement("a");
-          a.href = URL.createObjectURL(new Blob([plain])); a.download = meta.n;
-          a.textContent = "Скачать " + meta.n;
-          out.append(a); err.textContent = "";
-          return;
-        }
-        err.textContent = "Неверный пароль.";
-      } catch (e) { err.textContent = "Ошибка: " + e.message; }
-    }
-  </script>
+  <script src="app.js" defer></script>
 </body>
 </html>
