@@ -326,17 +326,6 @@ img { max-width: 100%; }
   color: transparent;
 }
 .bio { margin: 0; max-width: 330px; color: #cbbbad; font-size: 15.5px; line-height: 1.6; }
-.tags { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 18px; }
-.tags span {
-  padding: 6px 11px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.025);
-  color: #dacbbd;
-  font-size: 11.5px;
-  font-weight: 650;
-  letter-spacing: 0.02em;
-}
 
 /* ── Правая колонка: ссылки ───────────────────────────────── */
 .links-panel { min-width: 0; }
@@ -890,7 +879,6 @@ select.text-input option { background: #17110d; color: var(--text); }
   .card-grid { grid-template-columns: 1fr; gap: 28px; }
   .identity { align-items: center; text-align: center; }
   .bio { margin-inline: auto; }
-  .tags { justify-content: center; }
   .avatar-wrap { margin-bottom: 22px; }
   .avatar-frame { width: 154px; height: 154px; border-radius: 30px; }
   .avatar { border-radius: 25px; }
@@ -907,7 +895,6 @@ select.text-input option { background: #17110d; color: var(--text); }
   .avatar-badge { width: 40px; height: 40px; border-radius: 13px; font-size: 16px; right: -9px; bottom: -9px; border-width: 3px; }
   .identity h1 { font-size: clamp(36px, 11.4vw, 48px); margin: 8px 0 9px; }
   .bio { font-size: 14px; }
-  .tags { margin-top: 14px; }
   .link-card { padding: 11px 12px; border-radius: 15px; gap: 11px; }
   .link-icon { width: 42px; height: 42px; border-radius: 13px; }
   .si { width: 20px; height: 20px; }

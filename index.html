@@ -40,11 +40,6 @@
           <div class="eyebrow">личная карточка</div>
           <h1 id="profileName">FacTers</h1>
           <p class="bio">Пиши, где тебе удобнее.</p>
-          <div class="tags" aria-label="Интересы">
-            <span>Minecraft</span>
-            <span>модпаки</span>
-            <span>co-op</span>
-          </div>
         </section>
 
         <section class="links-panel" aria-label="Ссылки">
@@ -125,11 +120,13 @@
     <div class="dialog-kicker">Закрытый раздел</div>
     <h2 id="pwTitle">Пароль</h2>
     <p class="dialog-sub" id="pwSub">Введите пароль от файлов. Гостевой пароль откроет только предназначенный вам файл.</p>
-    <label class="field-label" for="pw">Пароль</label>
-    <input id="pw" type="password" placeholder="Введите пароль" autocomplete="off">
-    <div class="row">
-      <button type="button" class="btn-primary" id="pwOk">Войти</button>
-    </div>
+    <form id="pwForm" novalidate>
+      <label class="field-label" for="pw">Пароль</label>
+      <input id="pw" type="password" placeholder="Введите пароль" autocomplete="off" enterkeyhint="go">
+      <div class="row">
+        <button type="submit" class="btn-primary" id="pwOk">Войти</button>
+      </div>
+    </form>
     <p id="pwErr" class="hint" role="status"></p>
     <div id="pwOut"></div>
   </dialog>

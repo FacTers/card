@@ -520,18 +520,33 @@ async function sha256(t) {
   return Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, '0')).join('');
 }
 
+let pwBusy = false;
 async function checkPw() {
+  if (pwBusy) return;
   const value = $('pw').value;
-  if (!value) return;
-  if ((await sha256(value)) === PW_HASH) {
-    $('pwDialog').close();
-    openPanel();
-  } else {
-    guestOpen(value);
+  const err = $('pwErr');
+  if (!value) {
+    err.className = 'hint err';
+    err.textContent = 'Введите пароль.';
+    $('pw').focus();
+    return;
+  }
+  pwBusy = true;
+  try {
+    if ((await sha256(value)) === PW_HASH) {
+      $('pwDialog').close();
+      openPanel();
+    } else {
+      await guestOpen(value);
+    }
+  } finally {
+    pwBusy = false;
   }
 }
-$('pwOk').addEventListener('click', checkPw);
-$('pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') checkPw(); });
+$('pwForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  checkPw();
+});
 
 async function guestOpen(pw) {
   const err = $('pwErr');
